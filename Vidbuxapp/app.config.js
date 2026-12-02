@@ -83,11 +83,11 @@ module.exports = {
     icon: "./assets/vidbux.png",
     android: {
       ...(appExpo.android || {}),
-      package: "com.vidbux.myapp",
+      package: "com.vidbuxapp.myapp",
     },
     ios: {
       ...(appExpo.ios || {}),
-      bundleIdentifier: "com.vidbux.myapp",
+      bundleIdentifier: "com.vidbuxapp.myapp",
     },
     plugins: [
       ...(appExpo.plugins || []),
