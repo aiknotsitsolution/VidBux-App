@@ -1,0 +1,48 @@
+{
+  "name": "bharatplay-website",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@react-oauth/google": "^0.13.4",
+    "@reduxjs/toolkit": "^2.12.0",
+    "@tailwindcss/vite": "^4.1.18",
+    "axios": "^1.13.4",
+    "hls.js": "^1.7.4",
+    "lucide-react": "^0.563.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-hot-toast": "^2.6.1",
+    "react-redux": "^9.3.0",
+    "react-router-dom": "^7.13.0",
+    "react-swipeable": "^7.0.2",
+    "socket.io-client": "^4.8.3",
+    "tailwindcss": "^4.1.18",
+    "uuid": "^13.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.7",
+    "@types/react": "^19.2.5",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
+    "jsdom": "^29.1.1",
+    "vite": "^7.2.4",
+    "vitest": "^5.0.1"
+  },
+  "description": "BharatPlay video streaming web application"
+}

@@ -1,0 +1,35 @@
+{
+  "name": "bitzo-video-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bitzo video-service microservice",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1177.0",
+    "@aws-sdk/s3-request-presigner": "^3.1177.0",
+    "axios": "^1.7.7",
+    "bcryptjs": "^3.0.3",
+    "bitzo-microservices": "file:../..",
+    "bullmq": "^6.7.5",
+    "cloudinary": "^1.41.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.6.2",
+    "ffprobe-static": "^3.1.0",
+    "imagekit": "^6.0.0",
+    "ioredis": "^6.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.1.5",
+    "morgan": "^1.10.1",
+    "multer": "^2.0.2",
+    "multer-storage-cloudinary": "^4.0.0",
+    "rate-limit-redis": "^6.0.2",
+    "socket.io": "^4.8.3"
+  }
+}

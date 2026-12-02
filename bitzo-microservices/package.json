@@ -1,0 +1,44 @@
+{
+  "name": "bitzo-microservices",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root convenience scripts to run every Bitzo microservice together in dev",
+  "scripts": {
+    "install:all": "npm install --prefix gateway && npm install --prefix services/auth-service && npm install --prefix services/admin-service && npm install --prefix services/video-service && npm install --prefix services/category-service && npm install --prefix services/leaderboard-service && npm install --prefix services/notification-service && npm install --prefix services/player-ad-service && npm install --prefix services/copyright-service && npm install --prefix services/security-service",
+    "dev": "npm run dev:all",
+    "dev:all": "node scripts/dev-all.js",
+    "test": "jest --runInBand --detectOpenHandles",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.12",
+    "@types/supertest": "^6.0.2",
+    "concurrently": "^9.1.0",
+    "jest": "^30.5.2",
+    "supertest": "^7.2.2"
+  },
+  "dependencies": {
+    "axios": "^1.20.0",
+    "bcryptjs": "^3.0.3",
+    "bullmq": "^6.7.5",
+    "connect-redis": "^10.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-fileupload": "^1.5.2",
+    "express-rate-limit": "^8.7.4",
+    "express-session": "^1.19.0",
+    "http-proxy-middleware": "^4.2.0",
+    "imagekit": "^6.0.0",
+    "ioredis": "^6.0.0",
+    "mongoose": "^9.10.1",
+    "morgan": "^1.12.1",
+    "multer": "^2.4.0",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.0.10",
+    "rate-limit-redis": "^6.0.2",
+    "socket.io": "^4.8.4"
+  }
+}
