@@ -167,8 +167,11 @@ services:
       PLAY_STORE_REVIEW_EMAIL: "${PLAY_STORE_REVIEW_EMAIL:-}"
       PLAY_STORE_PASSWORD: "${PLAY_STORE_PASSWORD:-}"
       PLAY_STORE_REVIEW_OTP: "${PLAY_STORE_REVIEW_OTP:-}"
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/play-integrity-service-account
       VIDEO_SERVICE_URL: http://video-service:5003
       PLAYER_AD_SERVICE_URL: http://player-ad-service:5007
+    secrets:
+      - play-integrity-service-account
     depends_on:
       redis:
         condition: service_healthy
@@ -279,3 +282,7 @@ services:
 volumes:
   redis-data:
   redis-insight-data:
+
+secrets:
+  play-integrity-service-account:
+    file: ./services/auth-service/credentials/play-integrity-service-account.json

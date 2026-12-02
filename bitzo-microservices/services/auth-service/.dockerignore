@@ -1,5 +1,6 @@
 node_modules
 .env
+credentials/
 uploads
 **/tests/
 **/__tests__/
