@@ -20,6 +20,7 @@ const { GoogleAuth } = require("google-auth-library");
 const PlayIntegrityToken = require("../models/PlayIntegrityToken");
 const {
   requireAndroidSignupIntegrity,
+  verifyPlayIntegrity,
 } = require("../services/deviceSecurityService");
 
 const requestDetails = {
@@ -35,6 +36,9 @@ const validPayload = {
     deviceRecognitionVerdict: ["MEETS_DEVICE_INTEGRITY"],
   },
 };
+const originalNodeEnv = process.env.NODE_ENV;
+const originalAppEnv = process.env.APP_ENV;
+const originalAllowIntegrityBypass = process.env.ALLOW_INTEGRITY_BYPASS;
 
 const req = (body = {}) => ({
   body: {
@@ -50,8 +54,9 @@ describe("Android signup Play Integrity enforcement", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    delete process.env.ALLOW_INTEGRITY_BYPASS;
-    delete process.env.APP_ENV;
+    process.env.NODE_ENV = "development";
+    process.env.APP_ENV = "development";
+    process.env.ALLOW_INTEGRITY_BYPASS = "true";
     delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
     process.env.ANDROID_PACKAGE_NAME = "com.vidbuxapp.myapp";
     process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS = JSON.stringify({
@@ -73,8 +78,21 @@ describe("Android signup Play Integrity enforcement", () => {
     delete process.env.ANDROID_PACKAGE_NAME;
     delete process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS;
     delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
-    delete process.env.ALLOW_INTEGRITY_BYPASS;
-    delete process.env.APP_ENV;
+    if (originalAllowIntegrityBypass === undefined) {
+      delete process.env.ALLOW_INTEGRITY_BYPASS;
+    } else {
+      process.env.ALLOW_INTEGRITY_BYPASS = originalAllowIntegrityBypass;
+    }
+    if (originalAppEnv === undefined) {
+      delete process.env.APP_ENV;
+    } else {
+      process.env.APP_ENV = originalAppEnv;
+    }
+    if (originalNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
   });
 
   test("requires a signed token and nonce", async () => {
@@ -159,7 +177,7 @@ describe("Android signup Play Integrity enforcement", () => {
     }
   });
 
-  test("accepts the development token by default outside production", async () => {
+  test("accepts the development token by default in development", async () => {
     process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS = "not-json";
 
     await expect(
@@ -170,6 +188,24 @@ describe("Android signup Play Integrity enforcement", () => {
 
     expect(GoogleAuth).not.toHaveBeenCalled();
     expect(PlayIntegrityToken.create).not.toHaveBeenCalled();
+  });
+
+  test("does not accept the development token when the environment is unspecified", async () => {
+    process.env.NODE_ENV = "test";
+    delete process.env.APP_ENV;
+    process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS = "";
+
+    await expect(
+      requireAndroidSignupIntegrity(
+        req({ playIntegrityToken: "DEV_BYPASS_TOKEN" }),
+      ),
+    ).resolves.toMatchObject({
+      ok: false,
+      status: 503,
+      code: "PLAY_INTEGRITY_UNAVAILABLE",
+    });
+
+    expect(GoogleAuth).not.toHaveBeenCalled();
   });
 
   test("can explicitly disable the development bypass", async () => {
@@ -250,6 +286,30 @@ describe("Android signup Play Integrity enforcement", () => {
     expect(GoogleAuth).not.toHaveBeenCalled();
   });
 
+  test("does not allow the bypass when APP_ENV is production", async () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "development";
+    process.env.APP_ENV = "production";
+    process.env.ALLOW_INTEGRITY_BYPASS = "true";
+    process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS = "";
+
+    try {
+      await expect(
+        requireAndroidSignupIntegrity(
+          req({ playIntegrityToken: "DEV_BYPASS_TOKEN" }),
+        ),
+      ).resolves.toMatchObject({
+        ok: false,
+        status: 503,
+        code: "PLAY_INTEGRITY_UNAVAILABLE",
+      });
+    } finally {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+
+    expect(GoogleAuth).not.toHaveBeenCalled();
+  });
+
   test("rejects replayed integrity tokens", async () => {
     PlayIntegrityToken.create.mockRejectedValue({ code: 11000 });
 
@@ -268,6 +328,52 @@ describe("Android signup Play Integrity enforcement", () => {
       status: 503,
       code: "PLAY_INTEGRITY_UNAVAILABLE",
     });
+  });
+
+  test("does not substitute fallback credentials when verification is not configured", async () => {
+    process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS = "";
+
+    await expect(
+      verifyPlayIntegrity({ playIntegrityToken: "signed-integrity-token" }),
+    ).resolves.toMatchObject({
+      verified: false,
+      checked: false,
+      reason: "Play Integrity is not configured",
+    });
+
+    expect(GoogleAuth).not.toHaveBeenCalled();
+  });
+
+  test("loads file-based credentials for device token verification", async () => {
+    const credentialsDirectory = fs.mkdtempSync(
+      path.join(os.tmpdir(), "play-integrity-verify-"),
+    );
+    const credentialsFile = path.join(credentialsDirectory, "credentials.json");
+    const credentials = {
+      type: "service_account",
+      client_email: "integrity-test@example.iam.gserviceaccount.com",
+      private_key: "test-private-key",
+    };
+    fs.writeFileSync(credentialsFile, JSON.stringify(credentials));
+    delete process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS;
+    process.env.GOOGLE_APPLICATION_CREDENTIALS = credentialsFile;
+
+    try {
+      await expect(
+        verifyPlayIntegrity({ playIntegrityToken: "signed-integrity-token" }),
+      ).resolves.toEqual({
+        verified: true,
+        checked: true,
+        reason: null,
+      });
+      expect(GoogleAuth).toHaveBeenCalledWith({
+        credentials,
+        scopes: ["https://www.googleapis.com/auth/playintegrity"],
+      });
+    } finally {
+      delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+      fs.rmSync(credentialsDirectory, { recursive: true, force: true });
+    }
   });
 
   test("fails closed with a configuration error for malformed service-account JSON", async () => {

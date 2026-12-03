@@ -13,6 +13,14 @@ const sharedEnvironment = {};
 for (const name of ["REDIS_URL", "REDIS_PASSWORD"]) {
   if (rootEnvironment[name]) sharedEnvironment[name] = rootEnvironment[name];
 }
+const nodeEnvironment =
+  process.env.NODE_ENV || rootEnvironment.NODE_ENV || "development";
+const appEnvironment =
+  process.env.APP_ENV || rootEnvironment.APP_ENV || nodeEnvironment;
+const allowIntegrityBypass =
+  process.env.ALLOW_INTEGRITY_BYPASS ||
+  rootEnvironment.ALLOW_INTEGRITY_BYPASS ||
+  (appEnvironment === "development" ? "true" : "false");
 const authReviewEnvironment = {};
 for (const name of [
   "PLAY_STORE_REVIEW_MODE",
@@ -115,6 +123,13 @@ function launchService(service) {
         ...sharedEnvironment,
         ...(name === "auth-service" ? authReviewEnvironment : {}),
         ...process.env,
+        NODE_ENV: nodeEnvironment,
+        APP_ENV: appEnvironment,
+        ALLOW_INTEGRITY_BYPASS: allowIntegrityBypass,
+        ANDROID_PACKAGE_NAME:
+          process.env.ANDROID_PACKAGE_NAME ||
+          rootEnvironment.ANDROID_PACKAGE_NAME ||
+          "com.vidbuxapp.myapp",
         PORT: String(port),
       },
       stdio: ["inherit", "pipe", "pipe"],

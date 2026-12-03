@@ -82,18 +82,52 @@ async function verifyPlayIntegrity(signals) {
       reason: "No Play Integrity token",
     };
   }
-  const packageName = process.env.ANDROID_PACKAGE_NAME || "com.vidbuxapp.myapp";
-  const credentials = process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS || "e219e955156ed98ae6e45766e6423b6216c8aae8";
-  if (!packageName || !credentials) {
+  const packageName = process.env.ANDROID_PACKAGE_NAME;
+  const credentialsFile = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  const credentialsJson = process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS;
+  if (!packageName || (!credentialsFile && !credentialsJson)) {
+    console.error("[auth-service] Play Integrity verification is not configured.", {
+      packageNameConfigured: Boolean(packageName),
+      credentialsFileConfigured: Boolean(credentialsFile),
+      credentialsJsonConfigured: Boolean(credentialsJson),
+    });
     return {
       verified: false,
       checked: false,
       reason: "Play Integrity is not configured",
     };
   }
+  let credentials;
+  try {
+    const rawCredentials = credentialsFile
+      ? fs.readFileSync(credentialsFile, "utf8")
+      : credentialsJson;
+    credentials = JSON.parse(rawCredentials);
+    if (
+      credentials.type !== "service_account" ||
+      !credentials.client_email ||
+      !credentials.private_key
+    ) {
+      throw new Error("Service-account credentials are missing required fields.");
+    }
+  } catch (error) {
+    console.error("[auth-service] Could not load Play Integrity credentials.", {
+      credentialsSource: credentialsFile
+        ? "GOOGLE_APPLICATION_CREDENTIALS"
+        : "GOOGLE_PLAY_INTEGRITY_CREDENTIALS",
+      errorName: error.name,
+      errorMessage: error.message,
+    });
+    return {
+      verified: false,
+      checked: false,
+      reason: "Play Integrity credentials are invalid",
+    };
+  }
+
   try {
     const auth = new GoogleAuth({
-      credentials: JSON.parse(credentials),
+      credentials,
       scopes: ["https://www.googleapis.com/auth/playintegrity"],
     });
     const client = await auth.getClient();
@@ -131,27 +165,54 @@ async function verifyPlayIntegrity(signals) {
 
 let integrityTokenIndexPromise;
 
+function logPlayIntegrityFailure(stage, req, details = {}) {
+  console.error("[auth-service] Android signup Play Integrity failure", {
+    stage,
+    method: req.method || "unknown",
+    path: req.originalUrl || req.url || "unknown",
+    nodeEnv: process.env.NODE_ENV ,
+    appEnv: process.env.APP_ENV,
+    ...details,
+  });
+}
+
 async function requireAndroidSignupIntegrity(req) {
   const token = String(req.body?.playIntegrityToken || "").trim();
   const isStaging = process.env.APP_ENV === "staging";
-  const isNonProduction =
+  const isDevelopment =
+    (process.env.NODE_ENV === "development" ||
+      process.env.APP_ENV === "development") &&
     process.env.NODE_ENV !== "production" &&
     process.env.APP_ENV !== "production";
 
   if (
     token === "DEV_BYPASS_TOKEN" &&
-    ((isNonProduction && process.env.ALLOW_INTEGRITY_BYPASS !== "false") ||
+    ((isDevelopment && process.env.ALLOW_INTEGRITY_BYPASS !== "false") ||
       (isStaging && process.env.ALLOW_INTEGRITY_BYPASS === "true"))
   ) {
+    console.info("[auth-service] Accepted development-only Android signup marker.", {
+      nodeEnv: process.env.NODE_ENV,
+      appEnv: process.env.APP_ENV,
+    });
     req.playIntegrityVerified = true;
     return { ok: true };
+  }
+
+  if (token === "DEV_BYPASS_TOKEN") {
+    logPlayIntegrityFailure("development_bypass_denied", req, {
+      allowIntegrityBypass: process.env.ALLOW_INTEGRITY_BYPASS,
+    });
   }
 
   const packageName = process.env.ANDROID_PACKAGE_NAME;
   const credentialsFile = process.env.GOOGLE_APPLICATION_CREDENTIALS;
   const credentialsJson = process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS;
   if (!packageName || (!credentialsFile && !credentialsJson)) {
-    console.error("Android signup is blocked because Play Integrity is not configured.");
+    logPlayIntegrityFailure("configuration_missing", req, {
+      packageNameConfigured: Boolean(packageName),
+      credentialsFileConfigured: Boolean(credentialsFile),
+      credentialsJsonConfigured: Boolean(credentialsJson),
+    });
     return {
       ok: false,
       status: 503,
@@ -167,10 +228,13 @@ async function requireAndroidSignupIntegrity(req) {
       : credentialsJson;
     serviceAccountCredentials = JSON.parse(rawCredentials);
   } catch (error) {
-    console.error(
-      "Play Integrity credentials must be valid service-account JSON in GOOGLE_PLAY_INTEGRITY_CREDENTIALS or a readable GOOGLE_APPLICATION_CREDENTIALS file:",
-      error.message,
-    );
+    logPlayIntegrityFailure("credentials_unreadable_or_invalid_json", req, {
+      credentialsSource: credentialsFile
+        ? "GOOGLE_APPLICATION_CREDENTIALS"
+        : "GOOGLE_PLAY_INTEGRITY_CREDENTIALS",
+      errorName: error.name,
+      errorMessage: error.message,
+    });
     return {
       ok: false,
       status: 503,
@@ -183,9 +247,11 @@ async function requireAndroidSignupIntegrity(req) {
     !serviceAccountCredentials.client_email ||
     !serviceAccountCredentials.private_key
   ) {
-    console.error(
-      "Play Integrity configuration is invalid: service-account JSON is missing required fields.",
-    );
+    logPlayIntegrityFailure("service_account_fields_missing", req, {
+      serviceAccountType: serviceAccountCredentials.type || null,
+      clientEmailConfigured: Boolean(serviceAccountCredentials.client_email),
+      privateKeyConfigured: Boolean(serviceAccountCredentials.private_key),
+    });
     return {
       ok: false,
       status: 503,
@@ -196,6 +262,10 @@ async function requireAndroidSignupIntegrity(req) {
 
   const nonce = String(req.body?.integrityNonce || "").trim();
   if (!token || nonce.length < 16 || nonce.length > 500) {
+    logPlayIntegrityFailure("token_missing_or_nonce_invalid", req, {
+      tokenPresent: Boolean(token),
+      nonceLength: nonce.length,
+    });
     return {
       ok: false,
       status: 403,
@@ -218,10 +288,12 @@ async function requireAndroidSignupIntegrity(req) {
     });
     payload = response.data?.tokenPayloadExternal;
   } catch (error) {
-    console.error(
-      "Play Integrity token verification failed:",
-      error.response?.data?.error?.message || error.message,
-    );
+    logPlayIntegrityFailure("google_decode_failed", req, {
+      httpStatus: error.response?.status || null,
+      errorCode: error.code || null,
+      errorMessage:
+        error.response?.data?.error?.message || error.message || "Unknown error",
+    });
     return {
       ok: false,
       status: 503,
@@ -251,6 +323,13 @@ async function requireAndroidSignupIntegrity(req) {
     appVerdict !== "PLAY_RECOGNIZED" ||
     !deviceIsTrusted
   ) {
+    logPlayIntegrityFailure("token_payload_rejected", req, {
+      packageMatches: requestDetails.requestPackageName === packageName,
+      nonceMatches: requestDetails.nonce === nonce,
+      timestampIsFresh,
+      appVerdict: appVerdict || null,
+      deviceVerdicts,
+    });
     return {
       ok: false,
       status: 403,
@@ -280,6 +359,9 @@ async function requireAndroidSignupIntegrity(req) {
     });
   } catch (error) {
     if (error.code === 11000) {
+      logPlayIntegrityFailure("token_replayed", req, {
+        errorCode: error.code,
+      });
       return {
         ok: false,
         status: 409,
@@ -288,7 +370,10 @@ async function requireAndroidSignupIntegrity(req) {
       };
     }
     integrityTokenIndexPromise = null;
-    console.error("Could not persist Play Integrity replay protection:", error);
+    logPlayIntegrityFailure("replay_protection_persistence_failed", req, {
+      errorCode: error.code || null,
+      errorMessage: error.message || "Unknown error",
+    });
     return {
       ok: false,
       status: 503,

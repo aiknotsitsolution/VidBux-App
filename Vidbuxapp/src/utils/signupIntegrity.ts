@@ -1,48 +1,75 @@
-import Constants, { ExecutionEnvironment } from "expo-constants";
+import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
-import { requestIntegrityToken } from "expo-play-integrity";
 
-export const getSignupIntegrityProof = async () => {
-  if (Platform.OS !== "android") return {};
-
-  const isExpoGo =
-    Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
-  if (isExpoGo || __DEV__) {
-    return {
-      integrityNonce: Crypto.randomUUID(),
-      playIntegrityToken: "DEV_BYPASS_TOKEN",
-    };
-  }
-
-  const cloudProjectNumber = Number(
-    Constants.expoConfig?.extra?.playIntegrityCloudProjectNumber ??
-      process.env.EXPO_PUBLIC_PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER,
-  );
-  if (!Number.isSafeInteger(cloudProjectNumber) || cloudProjectNumber <= 0) {
-    throw new Error(
-      "Android signup security is not configured. Set EXPO_PUBLIC_PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER to your linked Google Cloud project number and rebuild the app.",
-    );
-  }
-
-  const integrityNonce = Crypto.randomUUID();
-  let playIntegrityToken: string;
-  try {
-    playIntegrityToken = await requestIntegrityToken(
-      cloudProjectNumber,
-      integrityNonce,
-    );
-  } catch (error) {
-    console.error("Could not request Android Play Integrity proof:", error);
-    const isNativeModuleMissing =
-      error instanceof Error &&
-      error.message.includes("Cannot find native module 'PlayIntegrity'");
-    throw new Error(
-      isNativeModuleMissing
-        ? "Play Integrity is missing from this installed app. Expo Go cannot load native modules; rebuild and reinstall the Android app, then start with npm start."
-        : "This Android app version could not complete secure registration. Update the app and try again.",
-    );
-  }
-
-  return { integrityNonce, playIntegrityToken };
+type SignupIntegrityProof = {
+  integrityNonce?: string;
+  playIntegrityToken?: string;
 };
+
+export const getSignupIntegrityProof =
+  async (): Promise<SignupIntegrityProof> => {
+    console.log("[DEBUG] __DEV__:", __DEV__);
+    console.log(
+      "[DEBUG] executionEnvironment:",
+      Constants.executionEnvironment,
+    );
+    console.log("[DEBUG] appOwnership:", Constants.appOwnership);
+
+    if (Platform.OS !== "android") {
+      return {};
+    }
+
+    const integrityNonce = Crypto.randomUUID();
+
+    if (__DEV__) {
+      console.info(
+        "[SignupIntegrity] Development mode: using development-only marker.",
+      );
+      return {
+        integrityNonce,
+        playIntegrityToken: "DEV_BYPASS_TOKEN",
+      };
+    }
+
+    const cloudProjectNumber = Number(
+      Constants.expoConfig?.extra?.playIntegrityCloudProjectNumber ??
+        process.env.EXPO_PUBLIC_PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER,
+    );
+
+    if (
+      !Number.isSafeInteger(cloudProjectNumber) ||
+      cloudProjectNumber <= 0
+    ) {
+      throw new Error("Play Integrity cloud project number is not configured.");
+    }
+
+    try {
+      const { requestIntegrityToken } = await import("expo-play-integrity");
+      const playIntegrityToken = await requestIntegrityToken(
+        cloudProjectNumber,
+        integrityNonce,
+      );
+
+      if (!playIntegrityToken) {
+        throw new Error("Empty Play Integrity token.");
+      }
+
+      console.info("[SignupIntegrity] Native Play Integrity token acquired.");
+      return { integrityNonce, playIntegrityToken };
+    } catch (error) {
+      console.error("[SignupIntegrity] Play Integrity verification failed:", {
+        errorName: error instanceof Error ? error.name : "UnknownError",
+        errorMessage: error instanceof Error ? error.message : String(error),
+        executionEnvironment: Constants.executionEnvironment,
+        appOwnership: Constants.appOwnership,
+      });
+
+      throw new Error(
+        error instanceof Error &&
+          error.message.includes("Cannot find native module 'PlayIntegrity'")
+          ? "Play Integrity is missing from this native Android build. Rebuild and reinstall the app with the module."
+          : "Android registration security is temporarily unavailable.",
+      );
+    }
+  };

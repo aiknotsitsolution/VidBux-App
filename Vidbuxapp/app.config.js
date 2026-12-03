@@ -29,6 +29,11 @@ const loadLocalEnv = () => {
 
 const localEnv = loadLocalEnv();
 const getEnv = (name) => process.env[name] || localEnv[name] || "";
+const easBuildProfile = process.env.EAS_BUILD_PROFILE;
+const isProductionBuild = easBuildProfile
+  ? easBuildProfile === "production"
+  : process.env.NODE_ENV === "production";
+const productionApiBaseUrl = "https://vidbuxapp.com";
 
 const configuredGoogleWebClientId = getEnv("GOOGLE_WEB_CLIENT_ID");
 const googleAndroidClientId = getEnv("GOOGLE_ANDROID_CLIENT_ID");
@@ -60,9 +65,24 @@ const playIntegrityProjectNumber = getEnv(
   "EXPO_PUBLIC_PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER",
 ).trim();
 
-if (playIntegrityProjectNumber && !/^\d+$/.test(playIntegrityProjectNumber)) {
+const playIntegrityCloudProjectNumber = playIntegrityProjectNumber
+  ? Number(playIntegrityProjectNumber)
+  : undefined;
+
+if (
+  playIntegrityProjectNumber &&
+  (!/^\d+$/.test(playIntegrityProjectNumber) ||
+    !Number.isSafeInteger(playIntegrityCloudProjectNumber) ||
+    playIntegrityCloudProjectNumber <= 0)
+) {
   throw new Error(
     "Invalid Play Integrity Cloud Project Number. It must contain digits only.",
+  );
+}
+
+if (isProductionBuild && !playIntegrityCloudProjectNumber) {
+  throw new Error(
+    "Production Android builds require EXPO_PUBLIC_PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER.",
   );
 }
 
@@ -112,15 +132,16 @@ module.exports = {
         ...((appExpo.extra && appExpo.extra.eas) || {}),
         projectId: "68f1da7e-5915-40b1-b888-7eda879f57a3",
       },
-      apiBaseUrl:
-        getEnv("API_BASE_URL") ||
-        getEnv("EXPO_PUBLIC_API_BASE_URL") ||
-        "https://vidbuxapp.com",
-      apiSocketBaseUrl:
-        getEnv("API_SOCKET_BASE_URL") || getEnv("EXPO_PUBLIC_SOCKET_BASE_URL"),
-      playIntegrityCloudProjectNumber: playIntegrityProjectNumber
-        ? Number(playIntegrityProjectNumber)
-        : undefined,
+        apiBaseUrl: isProductionBuild
+          ? productionApiBaseUrl
+          : getEnv("API_BASE_URL") ||
+            getEnv("EXPO_PUBLIC_API_BASE_URL") ||
+            productionApiBaseUrl,
+        apiSocketBaseUrl: isProductionBuild
+          ? productionApiBaseUrl
+          : getEnv("API_SOCKET_BASE_URL") ||
+            getEnv("EXPO_PUBLIC_SOCKET_BASE_URL"),
+      playIntegrityCloudProjectNumber,
       google: {
         webClientId: googleWebClientId,
         androidClientId: googleAndroidClientId,

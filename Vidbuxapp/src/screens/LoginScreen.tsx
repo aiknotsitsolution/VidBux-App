@@ -64,6 +64,53 @@ const GOOGLE_CONFIGURED = Boolean(
 const getDeviceCookieHeader = (clientHardwareUuid) =>
   `device_id=${encodeURIComponent(clientHardwareUuid)}`;
 
+const requestAuthApi = async (url, options, action) => {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch (error) {
+    console.error(`${action} API request failed before receiving a response.`, {
+      url,
+      status: null,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorMessage: error instanceof Error ? error.message : String(error),
+    });
+    throw error;
+  }
+
+  const responseText = await response.text();
+  let data;
+  try {
+    data = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    console.error(`${action} API returned a non-JSON response.`, {
+      url,
+      status: response.status,
+      statusText: response.statusText,
+      responseBodyPreview: responseText.slice(0, 512),
+    });
+    throw new Error("The server returned an unreadable response.");
+  }
+
+  if (!response.ok) {
+    console.error(`${action} API request was rejected.`, {
+      url,
+      status: response.status,
+      statusText: response.statusText,
+      responseBody: {
+        code: data?.code,
+        message: data?.message,
+        success: data?.success,
+      },
+    });
+    throw new Error(
+      data?.message || `${action} failed with HTTP ${response.status}.`,
+    );
+  }
+
+  return data;
+};
+
 export default function LoginScreen({
   navigation,
   onAuthenticated,
@@ -475,29 +522,30 @@ export default function LoginScreen({
       }
 
       const integrityProof = isLogin ? {} : await getSignupIntegrityProof();
-      const response = await fetch(`${API_BASE}/${isLogin ? "login" : "register"}`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: deviceCookie,
-          ...API_PLATFORM_HEADER,
+      const action = isLogin ? "Login" : "Registration";
+      const data = await requestAuthApi(
+        `${API_BASE}/${isLogin ? "login" : "register"}`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: deviceCookie,
+            ...API_PLATFORM_HEADER,
+          },
+          body: JSON.stringify({
+            ...(isLogin ? {} : { name: formData.name.trim() }),
+            email,
+            password: formData.password,
+            ageConfirmed,
+            termsAccepted,
+            ...(otpRequired ? { otp } : {}),
+            clientHardwareUuid,
+            ...integrityProof,
+          }),
         },
-        body: JSON.stringify({
-          ...(isLogin ? {} : { name: formData.name.trim() }),
-          email,
-          password: formData.password,
-          ageConfirmed,
-          termsAccepted,
-          ...(otpRequired ? { otp } : {}),
-          clientHardwareUuid,
-          ...integrityProof,
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.message || "Authentication failed.");
-      }
+        action,
+      );
 
       if (data.requiresOtp) {
         setOtpRequired(true);
@@ -853,7 +901,8 @@ export default function LoginScreen({
       const deviceCookie = getDeviceCookieHeader(clientHardwareUuid);
       if (authMethod === "email" && !migrationMode) {
         const integrityProof = isLogin ? {} : await getSignupIntegrityProof();
-        const response = await fetch(
+        const action = isLogin ? "Login OTP resend" : "Registration OTP resend";
+        const data = await requestAuthApi(
           `${API_BASE}/${isLogin ? "login" : "register"}`,
           {
             method: "POST",
@@ -873,11 +922,8 @@ export default function LoginScreen({
               ...integrityProof,
             }),
           },
+          action,
         );
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.message || "Could not resend OTP.");
-        }
         if (data.requiresOtp) {
           setOtp("");
           setDevelopmentOtp(data.otpCode || "");

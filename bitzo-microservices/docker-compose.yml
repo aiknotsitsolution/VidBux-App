@@ -2,6 +2,8 @@ name: VidBuxApp
 
 x-app-environment: &app-environment
   NODE_ENV: production
+  APP_ENV: "${APP_ENV:-production}"
+  ALLOW_INTEGRITY_BYPASS: "${ALLOW_INTEGRITY_BYPASS:-false}"
   CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost,http://127.0.0.1}"
 
 x-redis-environment: &redis-environment
@@ -162,6 +164,7 @@ services:
     environment:
       <<: *redis-environment
       PORT: "5001"
+      ANDROID_PACKAGE_NAME: "${ANDROID_PACKAGE_NAME:-com.vidbuxapp.myapp}"
       TRUST_PROXY_HOPS: "${TRUST_PROXY_HOPS:-2}"
       PLAY_STORE_REVIEW_MODE: "${PLAY_STORE_REVIEW_MODE:-false}"
       PLAY_STORE_REVIEW_EMAIL: "${PLAY_STORE_REVIEW_EMAIL:-}"
