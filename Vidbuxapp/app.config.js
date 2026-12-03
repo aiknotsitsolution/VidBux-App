@@ -100,6 +100,7 @@ module.exports = {
   ...app,
   expo: {
     ...appExpo,
+    owner: "vidbuxapps-organization",
     icon: "./assets/vidbux.png",
     android: {
       ...(appExpo.android || {}),

@@ -15,6 +15,7 @@ export const getSignupIntegrityProof =
       Constants.executionEnvironment,
     );
     console.log("[DEBUG] appOwnership:", Constants.appOwnership);
+    console.log("[DEBUG] Expo project owner:", Constants.expoConfig?.owner);
 
     if (Platform.OS !== "android") {
       return {};
