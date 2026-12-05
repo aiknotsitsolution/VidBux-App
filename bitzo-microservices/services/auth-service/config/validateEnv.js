@@ -1,6 +1,7 @@
 const JWT_SECRET_MIN_LENGTH = 32;
 const { getPlayStoreReviewConfig } = require("../services/playStoreReviewConfig");
 const fs = require("node:fs");
+const path = require("node:path");
 
 const REQUIRED_VARS = [
   "MONGO_URI",
@@ -55,7 +56,7 @@ const validateEnv = () => {
     } else {
       try {
         const rawCredentials = credentialsFile
-          ? fs.readFileSync(credentialsFile, "utf8")
+          ? fs.readFileSync(path.resolve(__dirname, "..", credentialsFile), "utf8")
           : credentialsJson;
         const credentials = JSON.parse(rawCredentials);
         if (

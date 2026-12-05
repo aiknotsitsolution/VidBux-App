@@ -167,11 +167,52 @@ describe("Android signup Play Integrity enforcement", () => {
       await expect(requireAndroidSignupIntegrity(req())).resolves.toEqual({
         ok: true,
       });
+      await expect(
+        verifyPlayIntegrity({ playIntegrityToken: "signed-integrity-token" }),
+      ).resolves.toMatchObject({ verified: true, checked: true });
       expect(GoogleAuth).toHaveBeenCalledWith({
         credentials,
         scopes: ["https://www.googleapis.com/auth/playintegrity"],
       });
     } finally {
+      delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+      fs.rmSync(credentialsDirectory, { recursive: true, force: true });
+    }
+  });
+
+  test("resolves relative GOOGLE_APPLICATION_CREDENTIALS from the auth-service root", async () => {
+    const authServiceRoot = path.resolve(__dirname, "..");
+    const credentialsDirectory = fs.mkdtempSync(
+      path.join(authServiceRoot, "credentials-path-test-"),
+    );
+    const credentialsFile = path.join(credentialsDirectory, "credentials.json");
+    const credentials = {
+      type: "service_account",
+      client_email: "integrity-test@example.iam.gserviceaccount.com",
+      private_key: "test-private-key",
+    };
+    const originalWorkingDirectory = process.cwd();
+    fs.writeFileSync(credentialsFile, JSON.stringify(credentials));
+    delete process.env.GOOGLE_PLAY_INTEGRITY_CREDENTIALS;
+    process.env.GOOGLE_APPLICATION_CREDENTIALS = path.relative(
+      authServiceRoot,
+      credentialsFile,
+    );
+
+    try {
+      process.chdir(path.resolve(authServiceRoot, "..", ".."));
+      await expect(requireAndroidSignupIntegrity(req())).resolves.toEqual({
+        ok: true,
+      });
+      await expect(
+        verifyPlayIntegrity({ playIntegrityToken: "signed-integrity-token" }),
+      ).resolves.toMatchObject({ verified: true, checked: true });
+      expect(GoogleAuth).toHaveBeenCalledWith({
+        credentials,
+        scopes: ["https://www.googleapis.com/auth/playintegrity"],
+      });
+    } finally {
+      process.chdir(originalWorkingDirectory);
       delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
       fs.rmSync(credentialsDirectory, { recursive: true, force: true });
     }

@@ -1,5 +1,6 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
+const path = require("node:path");
 const { GoogleAuth } = require("google-auth-library");
 const Device = require("../models/Device");
 const User = require("../models/usermodel");
@@ -100,7 +101,7 @@ async function verifyPlayIntegrity(signals) {
   let credentials;
   try {
     const rawCredentials = credentialsFile
-      ? fs.readFileSync(credentialsFile, "utf8")
+      ? fs.readFileSync(path.resolve(__dirname, "..", credentialsFile), "utf8")
       : credentialsJson;
     credentials = JSON.parse(rawCredentials);
     if (
@@ -224,7 +225,7 @@ async function requireAndroidSignupIntegrity(req) {
   let serviceAccountCredentials;
   try {
     const rawCredentials = credentialsFile
-      ? fs.readFileSync(credentialsFile, "utf8")
+      ? fs.readFileSync(path.resolve(__dirname, "..", credentialsFile), "utf8")
       : credentialsJson;
     serviceAccountCredentials = JSON.parse(rawCredentials);
   } catch (error) {
