@@ -303,12 +303,12 @@ function EditChannelVideoModal({
     if (
       duration > 0 &&
       ((videoType === "short" && duration > 60) ||
-        (videoType === "long" && (duration < 60 || duration > 300)))
+        (videoType === "long" && (duration < 60 || duration > 600)))
     ) {
       return setError(
         videoType === "short"
           ? "Short videos must be 60 seconds or shorter."
-          : "Long videos must be between 1 and 5 minutes.",
+          : "Long videos must be between 1 and 10 minutes.",
       );
     }
 
@@ -1431,8 +1431,8 @@ export default function ChannelPage() {
       if (videoType === "short" && duration > 60) {
         throw new Error("Short videos must be 60 seconds or shorter.");
       }
-      if (videoType === "long" && (duration < 60 || duration > 300)) {
-        throw new Error("Long videos must be between 1 and 5 minutes.");
+      if (videoType === "long" && (duration < 60 || duration > 600)) {
+        throw new Error("Long videos must be between 1 and 10 minutes.");
       }
 
       setUploadPhase("Uploading video");
@@ -2620,7 +2620,7 @@ export default function ChannelPage() {
                     {
                       value: "long",
                       label: "Long video",
-                      detail: "1-5 minutes",
+                      detail: "1-10 minutes",
                     },
                   ].map((type) => {
                     const isSelected = videoType === type.value;

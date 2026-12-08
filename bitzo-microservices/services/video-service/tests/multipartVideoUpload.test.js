@@ -210,15 +210,15 @@ describe("secure B2 multipart video uploads", () => {
     );
   });
 
-  test("allows Long videos at the five-minute limit", async () => {
+  test("allows Long videos at the ten-minute limit", async () => {
     const req = {
       params: { channelId },
       user: { id: userId },
       body: {
-        name: "Five-minute Long video",
+        name: "Ten-minute Long video",
         category: categoryId,
         videoType: "long",
-        duration: 300,
+        duration: 600,
         fileName: "clip.mp4",
         contentType: "video/mp4",
         fileSize: 1024,
@@ -231,11 +231,11 @@ describe("secure B2 multipart video uploads", () => {
     expect(res.status).toHaveBeenCalledWith(201);
     expect(mockSourceClient.send).toHaveBeenCalled();
     expect(Video.create).toHaveBeenCalledWith(
-      expect.objectContaining({ duration: 300, videoType: ["long"] }),
+      expect.objectContaining({ duration: 600, videoType: ["long"] }),
     );
   });
 
-  test("rejects Long videos longer than five minutes", async () => {
+  test("rejects Long videos longer than ten minutes", async () => {
     const req = {
       params: { channelId },
       user: { id: userId },
@@ -243,7 +243,7 @@ describe("secure B2 multipart video uploads", () => {
         name: "Too long",
         category: categoryId,
         videoType: "long",
-        duration: 301,
+        duration: 601,
         fileName: "clip.mp4",
         contentType: "video/mp4",
         fileSize: 1024,

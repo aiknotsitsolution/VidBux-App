@@ -122,7 +122,7 @@ export default function UploadVideo() {
   const getVideoRule = (type = videoType) =>
     type === "short"
       ? "Shorts: maximum 1 minute"
-      : "Long video: between 1 and 5 minutes";
+      : "Long video: between 1 and 10 minutes";
 
   const resetUploadForm = () => {
     setTitle("");
@@ -170,7 +170,7 @@ export default function UploadVideo() {
 
     const isShort = type === "short";
     const minDuration = isShort ? 0 : 60;
-    const maxDuration = isShort ? 60 : 300;
+    const maxDuration = isShort ? 60 : 600;
     setDurationChecking(false);
 
     if (!duration) {
@@ -188,7 +188,7 @@ export default function UploadVideo() {
     } else if (duration > maxDuration) {
       const message = isShort
         ? "Shorts must be 1 minute or shorter."
-        : "Long videos must be between 1 minute and 5 minutes.";
+        : "Long videos must be between 1 minute and 10 minutes.";
       setDurationError(`${message} This video is ${formatDuration(duration)}.`);
       toast.error(`This video cannot be uploaded: ${message}`);
     } else {
@@ -213,7 +213,7 @@ export default function UploadVideo() {
     try {
       const duration = await getVideoDuration(videoFile);
       const minDuration = videoType === "short" ? 0 : 60;
-      const maxDuration = videoType === "short" ? 60 : 300;
+      const maxDuration = videoType === "short" ? 60 : 600;
       if (!duration) {
         throw new Error("Could not read the video duration.");
       }
@@ -224,7 +224,7 @@ export default function UploadVideo() {
         throw new Error(
           videoType === "short"
             ? "Shorts must be 1 minute or shorter."
-            : "Long videos must be between 1 minute and 5 minutes.",
+            : "Long videos must be between 1 minute and 10 minutes.",
         );
       }
 

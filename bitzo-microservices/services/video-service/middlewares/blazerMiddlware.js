@@ -396,7 +396,7 @@ const uploadToBackblaze = [
       const videoFile = req.files.video[0];
       const videoType = req.body?.videoType === "short" ? "short" : "long";
       const minDuration = videoType === "short" ? 0 : 60;
-      const maxDuration = videoType === "short" ? 60 : 300;
+      const maxDuration = videoType === "short" ? 60 : 600;
       const duration = await getVideoDurationFromBuffer(
         videoFile.buffer,
         path.extname(videoFile.originalname) || ".mp4",
@@ -422,7 +422,7 @@ const uploadToBackblaze = [
           message:
             videoType === "short"
               ? "Shorts must be 1 minute or shorter."
-              : "Long videos must be between 1 minute and 5 minutes.",
+              : "Long videos must be between 1 minute and 10 minutes.",
         });
       }
 

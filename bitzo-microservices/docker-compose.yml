@@ -4,7 +4,7 @@ x-app-environment: &app-environment
   NODE_ENV: production
   APP_ENV: "${APP_ENV:-production}"
   ALLOW_INTEGRITY_BYPASS: "${ALLOW_INTEGRITY_BYPASS:-false}"
-  CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost,http://127.0.0.1}"
+  CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost,http://127.0.0.1,https://vidbuxapp.com,https://admin.vidbuxapp.com}"
 
 x-redis-environment: &redis-environment
   <<: *app-environment

@@ -65,7 +65,7 @@ const isValidDurationForType = (type, duration) =>
   duration > 0 &&
   (type === "short"
     ? duration <= 60
-    : duration >= 60 && duration <= 300);
+    : duration >= 60 && duration <= 600);
 
 /**
  * ✏️ Update Video
@@ -136,14 +136,14 @@ exports.updateVideoupdated = async (req, res) => {
         if (
           (nextType === "short" && nextDuration > 60) ||
           (nextType === "long" &&
-            (nextDuration < 60 || nextDuration > 300))
+            (nextDuration < 60 || nextDuration > 600))
         ) {
           return res.status(400).json({
             success: false,
             message:
               nextType === "short"
                 ? "Short videos must be 60 seconds or shorter."
-                : "Long videos must be between 60 and 300 seconds.",
+                : "Long videos must be between 60 and 600 seconds.",
           });
         }
       }
@@ -278,7 +278,7 @@ exports.updateVideoupdated = async (req, res) => {
           message:
             nextVideoType === "short"
               ? "Short videos must be 60 seconds or shorter."
-              : "Long videos must be between 60 and 300 seconds.",
+              : "Long videos must be between 60 and 600 seconds.",
         });
       }
 
@@ -512,7 +512,7 @@ exports.uploadVideo = async (req, res) => {
         message:
           normalizedType === "short"
             ? "Short videos must be 60 seconds or shorter."
-            : "Long videos must be between 60 and 300 seconds.",
+            : "Long videos must be between 60 and 600 seconds.",
       });
     }
 

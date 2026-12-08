@@ -623,8 +623,8 @@ export default function ChannelScreen({ navigation }) {
         if (videoType === "short" && duration > 60) {
           throw new Error("Shorts must be 60 seconds or shorter.");
         }
-        if (videoType === "long" && (duration < 60 || duration > 300)) {
-          throw new Error("Long videos must be between 1 and 5 minutes.");
+        if (videoType === "long" && (duration < 60 || duration > 600)) {
+          throw new Error("Long videos must be between 1 and 10 minutes.");
         }
 
         data = await uploadVideoMultipart({
@@ -836,8 +836,8 @@ export default function ChannelScreen({ navigation }) {
       if (videoType === "short" && duration > 60) {
         throw new Error("Shorts must be 60 seconds or shorter.");
       }
-      if (videoType === "long" && (duration < 60 || duration > 300)) {
-        throw new Error("Long videos must be between 1 and 5 minutes.");
+      if (videoType === "long" && (duration < 60 || duration > 600)) {
+        throw new Error("Long videos must be between 1 and 10 minutes.");
       }
 
       await uploadVideoMultipart({

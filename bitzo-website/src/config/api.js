@@ -2,7 +2,10 @@ const getDefaultApiOrigin = () => {
   if (typeof window === "undefined") return "";
 
   if (import.meta.env.DEV) {
-    return `http://${window.location.hostname}:5000`;
+    const hostname = window.location.hostname;
+    return hostname === "localhost" || hostname === "127.0.0.1"
+      ? `http://localhost:5000`
+      : `http://${hostname}:5000`;
   }
 
   return window.location.origin;

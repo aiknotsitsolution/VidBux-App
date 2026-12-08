@@ -139,11 +139,11 @@ async function initiateMultipartUpload(req, res) {
     }
     if (
       videoType === "long" &&
-      (declaredDuration < 60 || declaredDuration > 300)
+      (declaredDuration < 60 || declaredDuration > 600)
     ) {
       return sendError(
         res,
-        "Long videos must be between 60 and 300 seconds.",
+        "Long videos must be between 60 and 600 seconds.",
         400,
       );
     }

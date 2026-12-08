@@ -175,11 +175,11 @@ async function processVideo(videoId) {
       throw new Error("Uploaded file does not contain a readable video stream.");
     }
     const isShort = video.videoType?.includes("short");
-    if ((isShort && duration > 60) || (!isShort && (duration < 60 || duration > 300))) {
+    if ((isShort && duration > 60) || (!isShort && (duration < 60 || duration > 600))) {
       throw new Error(
         isShort
           ? "Short videos must be 60 seconds or shorter."
-          : "Long videos must be between 60 and 300 seconds.",
+          : "Long videos must be between 60 and 600 seconds.",
       );
     }
 
