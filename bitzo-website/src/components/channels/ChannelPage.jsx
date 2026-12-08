@@ -1970,7 +1970,7 @@ export default function ChannelPage() {
           <img
             src={currentChannel.banner}
             alt={`${currentChannel.name} channel banner`}
-            className="relative z-[1] h-full w-full object-contain"
+            className="relative z-[1] h-full w-full object-cover"
           />
         </div>
 
