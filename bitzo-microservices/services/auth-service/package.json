@@ -19,6 +19,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.6.2",
+    "gcp-metadata": "7.0.1",
     "google-auth-library": "^10.5.0",
     "imagekit": "^6.0.0",
     "ioredis": "^6.0.0",
