@@ -29,11 +29,6 @@ const loadLocalEnv = () => {
 
 const localEnv = loadLocalEnv();
 const getEnv = (name) => process.env[name] || localEnv[name] || "";
-const easBuildProfile = process.env.EAS_BUILD_PROFILE;
-const isProductionBuild = easBuildProfile
-  ? easBuildProfile === "production"
-  : process.env.NODE_ENV === "production";
-const productionApiBaseUrl = "https://vidbuxapp.com";
 
 const configuredGoogleWebClientId = getEnv("GOOGLE_WEB_CLIENT_ID");
 const googleAndroidClientId = getEnv("GOOGLE_ANDROID_CLIENT_ID");
@@ -65,24 +60,9 @@ const playIntegrityProjectNumber = getEnv(
   "EXPO_PUBLIC_PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER",
 ).trim();
 
-const playIntegrityCloudProjectNumber = playIntegrityProjectNumber
-  ? Number(playIntegrityProjectNumber)
-  : undefined;
-
-if (
-  playIntegrityProjectNumber &&
-  (!/^\d+$/.test(playIntegrityProjectNumber) ||
-    !Number.isSafeInteger(playIntegrityCloudProjectNumber) ||
-    playIntegrityCloudProjectNumber <= 0)
-) {
+if (playIntegrityProjectNumber && !/^\d+$/.test(playIntegrityProjectNumber)) {
   throw new Error(
     "Invalid Play Integrity Cloud Project Number. It must contain digits only.",
-  );
-}
-
-if (isProductionBuild && !playIntegrityCloudProjectNumber) {
-  throw new Error(
-    "Production Android builds require EXPO_PUBLIC_PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER.",
   );
 }
 
@@ -100,11 +80,19 @@ module.exports = {
   ...app,
   expo: {
     ...appExpo,
-    owner: "vidbuxapps-organization",
+    version: "6.0.1",
     icon: "./assets/vidbux.png",
     android: {
       ...(appExpo.android || {}),
       package: "com.vidbuxapp.myapp",
+      versionCode: 8,
+      blockedPermissions: [
+        ...new Set([
+          ...((appExpo.android && appExpo.android.blockedPermissions) || []),
+          "android.permission.SYSTEM_ALERT_WINDOW",
+          "android.permission.RECORD_AUDIO",
+        ]),
+      ],
     },
     ios: {
       ...(appExpo.ios || {}),
@@ -113,6 +101,7 @@ module.exports = {
     plugins: [
       ...(appExpo.plugins || []),
       ...expoPlugins,
+      "./plugins/with-release-no-minify",
       ...(googlePlugin ? [googlePlugin] : []),
       [
         "expo-splash-screen",
@@ -133,16 +122,15 @@ module.exports = {
         ...((appExpo.extra && appExpo.extra.eas) || {}),
         projectId: "68f1da7e-5915-40b1-b888-7eda879f57a3",
       },
-        apiBaseUrl: isProductionBuild
-          ? productionApiBaseUrl
-          : getEnv("API_BASE_URL") ||
-            getEnv("EXPO_PUBLIC_API_BASE_URL") ||
-            productionApiBaseUrl,
-        apiSocketBaseUrl: isProductionBuild
-          ? productionApiBaseUrl
-          : getEnv("API_SOCKET_BASE_URL") ||
-            getEnv("EXPO_PUBLIC_SOCKET_BASE_URL"),
-      playIntegrityCloudProjectNumber,
+      apiBaseUrl:
+        getEnv("API_BASE_URL") ||
+        getEnv("EXPO_PUBLIC_API_BASE_URL") ||
+        "https://vidbuxapp.com",
+      apiSocketBaseUrl:
+        getEnv("API_SOCKET_BASE_URL") || getEnv("EXPO_PUBLIC_SOCKET_BASE_URL"),
+      playIntegrityCloudProjectNumber: playIntegrityProjectNumber
+        ? Number(playIntegrityProjectNumber)
+        : undefined,
       google: {
         webClientId: googleWebClientId,
         androidClientId: googleAndroidClientId,

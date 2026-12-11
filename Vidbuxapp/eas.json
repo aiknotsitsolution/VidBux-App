@@ -1,7 +1,7 @@
 {
   "cli": {
     "version": ">= 21.7.0",
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
@@ -14,12 +14,9 @@
       "channel": "preview"
     },
     "production": {
+      "credentialsSource": "local",
       "channel": "production",
-      "environment": "production",
-      "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://vidbuxapp.com"
-      },
-      "autoIncrement": true
+      "autoIncrement": false
     }
   },
   "submit": {
