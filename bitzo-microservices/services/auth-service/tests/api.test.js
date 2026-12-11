@@ -4,6 +4,7 @@ jest.mock("../routes/authRoute", () => require("express").Router());
 jest.mock("../routes/supportRoute", () => require("express").Router());
 
 process.env.MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1/test";
+process.env.APP_ENV = process.env.APP_ENV || "development";
 process.env.JWT_SECRET =
   process.env.JWT_SECRET || "test-secret-with-at-least-32-characters";
 process.env.IMAGEKIT_PUBLIC_KEY =

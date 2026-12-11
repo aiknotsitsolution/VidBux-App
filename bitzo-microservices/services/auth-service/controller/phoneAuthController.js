@@ -25,6 +25,7 @@ const {
 } = require("../services/clientHardwareBindingService");
 const { getClientIp } = require("../services/vpn.service/vpn.service");
 const { evaluateSignupRequest } = require("../services/signupPolicy");
+const { areOtpSendLimitsDisabled } = require("../utils/otpSendLimitPolicy");
 
 const OTP_LIFETIME_MS = 5 * 60 * 1000;
 const OTP_COOLDOWN_MS = 60 * 1000;
@@ -105,8 +106,13 @@ const reserveAndSendCode = async ({
 }) => {
   const now = new Date();
   const existing = await PhoneOtp.findOne({ subject, purpose });
+  const sendLimitsDisabled = areOtpSendLimitsDisabled();
 
-  if (existing && existing.lastSentAt.getTime() > now.getTime() - OTP_COOLDOWN_MS) {
+  if (
+    !sendLimitsDisabled &&
+    existing &&
+    existing.lastSentAt.getTime() > now.getTime() - OTP_COOLDOWN_MS
+  ) {
     const error = new Error("Please wait 60 seconds before requesting another code");
     error.statusCode = 429;
     throw error;
@@ -115,7 +121,11 @@ const reserveAndSendCode = async ({
   const inWindow =
     existing &&
     existing.sendWindowStartedAt.getTime() > now.getTime() - OTP_WINDOW_MS;
-  if (inWindow && existing.sendsInWindow >= MAX_OTP_SENDS_PER_WINDOW) {
+  if (
+    !sendLimitsDisabled &&
+    inWindow &&
+    existing.sendsInWindow >= MAX_OTP_SENDS_PER_WINDOW
+  ) {
     const error = new Error("OTP resend limit reached. Try again later.");
     error.statusCode = 429;
     throw error;
@@ -393,7 +403,7 @@ exports.requestPhoneOtp = async (req, res) => {
       success: true,
       requiresOtp: true,
       message: "OTP sent to your mobile number.",
-      retryAfterSeconds: 60,
+      ...(areOtpSendLimitsDisabled() ? {} : { retryAfterSeconds: 60 }),
     });
   } catch (error) {
     return sendError(res, error, "Could not send OTP. Please try again.");

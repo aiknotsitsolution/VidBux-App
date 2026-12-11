@@ -5,9 +5,9 @@ const authMiddleware = require("../middlewares/isAuthenticated");
 const {
   loginLimiter,
   registerLimiter,
+  otpSendLimiter,
   passwordLimiter,
   refreshLimiter,
-  forgotPasswordLimiter,
   resetPasswordLimiter,
   verifyResetOtpLimiter,
 } = require("../middlewares/rateLimit");
@@ -55,12 +55,12 @@ router.post("/claim-device", loginLimiter, (_req, res) =>
 router.post("/refresh", refreshLimiter, refreshToken);
 router.post("/logout", logout);
 router.post("/logout-all", authMiddleware, logoutAll);
-router.post("/forgot-password", forgotPasswordLimiter, forgotPassword);
+router.post("/forgot-password", otpSendLimiter, forgotPassword);
 router.post("/verify-reset-otp", verifyResetOtpLimiter, verifyResetOtp);
 router.post("/reset-password", resetPasswordLimiter, resetPassword);
 router.post(
   "/phone/request-otp",
-  forgotPasswordLimiter,
+  otpSendLimiter,
   authMiddleware,
   requestPhoneBindingOtp,
 );
@@ -72,7 +72,7 @@ router.post(
 );
 router.post(
   "/phone-auth/request-otp",
-  registerLimiter,
+  otpSendLimiter,
   requireAccountConsent,
   requestPhoneOtp,
 );
@@ -84,7 +84,7 @@ router.post(
 );
 router.post(
   "/phone-auth/migrate",
-  registerLimiter,
+  otpSendLimiter,
   requireAccountConsent,
   startLegacyMigration,
 );
@@ -96,6 +96,7 @@ router.post(
 );
 router.post(
   "/phone-auth/email/request-otp",
+  otpSendLimiter,
   authMiddleware,
   requestEmailBindingOtp,
 );

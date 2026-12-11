@@ -51,9 +51,11 @@ const req = (body = {}) => ({
 describe("Android signup Play Integrity enforcement", () => {
   let decodedPayload;
   let requestToken;
+  let consoleErrorSpy;
 
   beforeEach(() => {
     jest.clearAllMocks();
+    consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     process.env.NODE_ENV = "development";
     process.env.APP_ENV = "development";
     process.env.ALLOW_INTEGRITY_BYPASS = "true";
@@ -72,6 +74,10 @@ describe("Android signup Play Integrity enforcement", () => {
       getClient: jest.fn().mockResolvedValue({ request: requestToken }),
     }));
     PlayIntegrityToken.create.mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    consoleErrorSpy.mockRestore();
   });
 
   afterAll(() => {

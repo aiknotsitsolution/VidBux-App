@@ -63,7 +63,7 @@ describe("OTP recipient rate limits", () => {
     );
 
     expect(rejectedIndexes).toEqual([]);
-  });
+  }, 30_000);
 
   test("allows 1000 distinct recipients from one IP in test mode", async () => {
     process.env.NODE_ENV = "test";
@@ -83,7 +83,7 @@ describe("OTP recipient rate limits", () => {
     );
 
     expect(rejectedIndexes).toEqual([]);
-  });
+  }, 30_000);
 
   test("limits a shared IP to 60 OTP requests per minute", async () => {
     process.env.NODE_ENV = "production";

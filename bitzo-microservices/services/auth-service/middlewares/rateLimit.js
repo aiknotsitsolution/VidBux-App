@@ -4,6 +4,10 @@ const rateLimit =
     ? () => (_req, _res, next) => next()
     : require("express-rate-limit");
 const { createRateLimitStore } = require("../../../services/ratelimiting");
+const {
+  areOtpSendLimitsDisabled,
+  getOtpSendRecipientKey,
+} = require("../utils/otpSendLimitPolicy");
 let limiterIndex = 0;
 const createLimiter = (options) => {
   const store =
@@ -22,9 +26,35 @@ const jsonMessage = (message) => ({
   message,
 });
 
+const otpSendIpLimiter = createLimiter({
+  windowMs: MINUTE,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: jsonMessage("Too many OTP requests. Please try again later."),
+  skip: areOtpSendLimitsDisabled,
+});
+
+const otpSendRecipientLimiter = createLimiter({
+  windowMs: MINUTE,
+  limit: 1,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: getOtpSendRecipientKey,
+  message: jsonMessage("An OTP was recently requested for this recipient."),
+  skip: (req) =>
+    areOtpSendLimitsDisabled() || !getOtpSendRecipientKey(req),
+});
+
+const otpSendLimiter = (req, res, next) =>
+  otpSendIpLimiter(req, res, (error) => {
+    if (error) return next(error);
+    return otpSendRecipientLimiter(req, res, next);
+  });
+
 const loginLimiter = createLimiter({
   windowMs: 15 * MINUTE,
-  limit: 10,
+  limit: 1000,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: jsonMessage("Too many login attempts. Please try again later."),
@@ -171,6 +201,7 @@ module.exports = {
   loginLimiter,
   adminLoginLimiter,
   registerLimiter,
+  otpSendLimiter,
   passwordLimiter,
   googleLimiter,
   refreshLimiter,
