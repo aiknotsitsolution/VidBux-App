@@ -223,10 +223,13 @@ feed ads are skipped when inventory is unavailable or the VAST response has no
 supported video media.
 
 For local frontend development, Compose defaults `CORS_ORIGINS` to the
-localhost website/admin origins, `https://vidbuxapp.com`,
-`https://admin.vidbuxapp.com`, and `http://${LAN_HOST_IP}:5173`. The LAN host
-IP defaults to `192.168.1.20`; set `LAN_HOST_IP` to the development computer's
-current LAN address if it changes. For deployment, explicitly set
+localhost website/admin origins on ports `5173` and `5174`,
+`https://vidbuxapp.com`, `https://admin.vidbuxapp.com`, and
+`http://${LAN_HOST_IP}:5173` / `http://${LAN_HOST_IP}:5174`. The LAN host IP
+defaults to `192.168.1.20`; set `LAN_HOST_IP` to the development computer's
+current LAN address if it changes. Set `NODE_ENV=development` in the local
+`.env` to allow localhost registrations; keep `NODE_ENV=production` for
+deployments, where a verifiable public IP is required. For deployment, explicitly set
 `CORS_ORIGINS` to the comma-separated HTTPS origins of the deployed frontend
 and admin panel; do not use the local default in production.
 

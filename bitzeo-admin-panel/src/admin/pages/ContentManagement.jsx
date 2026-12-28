@@ -778,6 +778,7 @@ export default function ContentManagement({ type = "long" }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
+  const [dateFilter, setDateFilter] = useState("all");
 
   const [formData, setFormData] = useState({
     title: "",
@@ -863,16 +864,36 @@ export default function ContentManagement({ type = "long" }) {
     }
   };
 
-  const filteredVideos = videos.filter((v) => {
-    const q = search.toLowerCase();
-    return (
-      v.title?.toLowerCase().includes(q) ||
-      v.uploadedBy?.name?.toLowerCase().includes(q) ||
-      v.uploadedBy?.email?.toLowerCase().includes(q) ||
-      v.channel?.name?.toLowerCase().includes(q) ||
-      v.type?.toLowerCase().includes(q)
+  const filteredVideos = videos
+    .filter((v) => {
+      const q = search.toLowerCase();
+      const matchesSearch =
+        v.title?.toLowerCase().includes(q) ||
+        v.uploadedBy?.name?.toLowerCase().includes(q) ||
+        v.uploadedBy?.email?.toLowerCase().includes(q) ||
+        v.channel?.name?.toLowerCase().includes(q) ||
+        v.type?.toLowerCase().includes(q);
+
+      if (!matchesSearch || dateFilter === "all") return matchesSearch;
+
+      const uploadedAt = new Date(v.createdAt).getTime();
+      if (!Number.isFinite(uploadedAt)) return false;
+
+      const now = Date.now();
+      if (dateFilter === "today") {
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+        return uploadedAt >= startOfToday.getTime();
+      }
+
+      const days = dateFilter === "week" ? 7 : 30;
+      return uploadedAt >= now - days * 24 * 60 * 60 * 1000;
+    })
+    .sort(
+      (a, b) =>
+        (new Date(b.createdAt).getTime() || 0) -
+        (new Date(a.createdAt).getTime() || 0),
     );
-  });
 
   const columns = [
     {
@@ -1308,6 +1329,17 @@ export default function ContentManagement({ type = "long" }) {
               </button>
             )}
           </div>
+          <select
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            aria-label="Filter videos by upload date"
+            className="py-2.5 px-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all"
+          >
+            <option value="all">All uploads</option>
+            <option value="today">Today</option>
+            <option value="week">Last 7 days</option>
+            <option value="month">Last 30 days</option>
+          </select>
           {hasFeature("canUploadVideo") && (
             <button
               onClick={() => setView("upload")}
@@ -1347,7 +1379,9 @@ export default function ContentManagement({ type = "long" }) {
             <div className="py-14 text-center text-slate-400 text-sm">
               <p>No videos found</p>
               <p className="mt-1 text-[12px]">
-                {search ? "Try a different search term" : "Start by uploading a new video"}
+                {search || dateFilter !== "all"
+                  ? "Try a different search or date filter"
+                  : "Start by uploading a new video"}
               </p>
             </div>
           }

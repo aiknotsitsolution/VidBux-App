@@ -13,6 +13,13 @@ const sharedEnvironment = {};
 for (const name of ["REDIS_URL", "REDIS_PASSWORD"]) {
   if (rootEnvironment[name]) sharedEnvironment[name] = rootEnvironment[name];
 }
+if (rootEnvironment.BULL_BOARD_PASSWORD || rootEnvironment.REDIS_PASSWORD) {
+  sharedEnvironment.BULL_BOARD_PASSWORD =
+    rootEnvironment.BULL_BOARD_PASSWORD || rootEnvironment.REDIS_PASSWORD;
+}
+if (rootEnvironment.BULL_BOARD_USER) {
+  sharedEnvironment.BULL_BOARD_USER = rootEnvironment.BULL_BOARD_USER;
+}
 const nodeEnvironment =
   process.env.NODE_ENV || rootEnvironment.NODE_ENV || "development";
 const appEnvironment =

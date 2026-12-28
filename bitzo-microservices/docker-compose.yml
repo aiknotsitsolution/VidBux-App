@@ -4,7 +4,7 @@ x-app-environment: &app-environment
   NODE_ENV: production
   APP_ENV: "${APP_ENV:-production}"
   ALLOW_INTEGRITY_BYPASS: "${ALLOW_INTEGRITY_BYPASS:-false}"
-  CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost,http://127.0.0.1,https://vidbuxapp.com,https://admin.vidbuxapp.com}"
+  CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://${LAN_HOST_IP:-192.168.1.20}:5173,http://${LAN_HOST_IP:-192.168.1.20}:5174,https://vidbuxapp.com,https://admin.vidbuxapp.com}"
 
 x-redis-environment: &redis-environment
   <<: *app-environment
@@ -18,7 +18,7 @@ x-app-defaults: &app-defaults
     - no-new-privileges:true
   cap_drop:
     - ALL
-  logging:
+  logging:  
     driver: json-file
     options:
       max-size: "10m"
@@ -116,13 +116,13 @@ services:
       start_period: 10s
 
   gateway:
-    <<: *app-defaults
+   
     build:
       context: .
       dockerfile: gateway/Dockerfile
     env_file: ./gateway/.env
     environment:
-      <<: *app-environment
+      
       PORT: "5000"
       AUTH_SERVICE_URL: http://auth-service:5001
       ADMIN_SERVICE_URL: http://admin-service:5002
@@ -156,13 +156,14 @@ services:
         condition: service_healthy
 
   auth-service:
-    <<: *app-defaults
+    
     build:
       context: .
       dockerfile: services/auth-service/Dockerfile
     env_file: ./services/auth-service/.env
     environment:
-      <<: *redis-environment
+      
+      NODE_ENV: "${NODE_ENV:-production}"
       PORT: "5001"
       ANDROID_PACKAGE_NAME: "${ANDROID_PACKAGE_NAME:-com.vidbuxapp.myapp}"
       TRUST_PROXY_HOPS: "${TRUST_PROXY_HOPS:-2}"
@@ -184,46 +185,46 @@ services:
         condition: service_healthy
 
   admin-service:
-    <<: *app-defaults
+    
     build:
       context: .
       dockerfile: services/admin-service/Dockerfile
     env_file: ./services/admin-service/.env
     environment:
-      <<: *redis-environment
+      
       PORT: "5002"
     depends_on:
       redis:
         condition: service_healthy
 
   video-service:
-    <<: *app-defaults
+  
     build:
       context: .
       dockerfile: services/video-service/Dockerfile
     env_file: ./services/video-service/.env
     environment:
-      <<: *redis-environment
+    
       PORT: "5003"
     depends_on:
       redis:
         condition: service_healthy
 
   category-service:
-    <<: *app-defaults
+   
     build:
       context: .
       dockerfile: services/category-service/Dockerfile
     env_file: ./services/category-service/.env
     environment:
-      <<: *redis-environment
+     
       PORT: "5004"
     depends_on:
       redis:
         condition: service_healthy
 
   leaderboard-service:
-    <<: *app-defaults
+  
     build:
       context: .
       dockerfile: services/leaderboard-service/Dockerfile
@@ -233,13 +234,13 @@ services:
       PORT: "5005"
 
   notification-service:
-    <<: *app-defaults
+   
     build:
       context: .
       dockerfile: services/notification-service/Dockerfile
     env_file: ./services/notification-service/.env
     environment:
-      <<: *redis-environment
+     
       PORT: "5006"
       BULL_BOARD_USER: "${BULL_BOARD_USER:-admin}"
       BULL_BOARD_PASSWORD: "${REDIS_PASSWORD:?Set REDIS_PASSWORD in bitzo-microservices/.env}"
@@ -250,36 +251,36 @@ services:
         condition: service_healthy
 
   player-ad-service:
-    <<: *app-defaults
+    
     build:
       context: .
       dockerfile: services/player-ad-service/Dockerfile
     env_file: ./services/player-ad-service/.env
     environment:
-      <<: *app-environment
+     
       PORT: "5007"
 
   copyright-service:
-    <<: *app-defaults
+    
     build:
       context: .
       dockerfile: services/copyright-service/Dockerfile
     env_file: ./services/copyright-service/.env
     environment:
-      <<: *redis-environment
+      
       PORT: "5008"
     depends_on:
       redis:
         condition: service_healthy
 
   security-service:
-    <<: *app-defaults
+    
     build:
       context: .
       dockerfile: services/security-service/Dockerfile
     env_file: ./services/security-service/.env
     environment:
-      <<: *app-environment
+     
       PORT: "5009"
 
 volumes:
