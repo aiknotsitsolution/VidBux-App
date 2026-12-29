@@ -24,6 +24,7 @@ const Dashboard = lazy(() => import("@/admin/pages/Dashboard"));
 const FinanceDashboard = lazy(() =>
   import("@/finance-admin/pages/FinanceDashboard"),
 );
+const Ads = lazy(() => import("@/admin/pages/Ads"));
 const SupportDashboard = lazy(() =>
   import("@/admin/pages/support/SupportDashboard"),
 );
@@ -182,6 +183,7 @@ function App() {
               <Route path="/" element={<RoleDashboard />} />
 
               <Route path="/finance-dashboard" element={<FinanceDashboard />} />
+              <Route path="/payments" element={<FinanceDashboard />} />
               <Route path="/support-dashboard" element={<SupportDashboard />} />
               <Route path="/read-only-dashboard" element={<ReadOnlyDashboard />} />
 
@@ -193,6 +195,7 @@ function App() {
               <Route element={<RoleGuard />}>
                 <Route path="video" element={<VideoUpload />} />
                 <Route path="shorts" element={<Shorts />} />
+                <Route path="ads" element={<Ads />} />
                 <Route path="orders" element={<Orders />} />
                 <Route path="products" element={<Products />} />
                 <Route path="category" element={<CategoryManagement />} />

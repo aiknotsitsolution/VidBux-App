@@ -15,6 +15,7 @@ const {
   getMyVideos,
   editMyVideo,
   deleteMyVideo,
+  deleteCommentAsAdmin,
 } = require("../controller/videoController");
 
 router.post(
@@ -45,6 +46,13 @@ router.delete(
 );
 
 router.get("/", requireAdmin, requirePermission("content:read"), adminUserListLimiter, getAllVideos);
+
+router.delete(
+  "/:videoId/comment/:commentId",
+  requireAdmin,
+  requirePermission("moderation:delete"),
+  deleteCommentAsAdmin,
+);
 
 router.delete(
   "/:id",

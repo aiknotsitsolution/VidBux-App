@@ -720,7 +720,6 @@ import DataTable from "react-data-table-component";
 import toast from "react-hot-toast";
 import {
   Loader2,
-  Plus,
   ArrowLeft,
   Edit,
   Trash2,
@@ -732,6 +731,8 @@ import {
   X,
   Eye,
   Clock,
+  Heart,
+  MessageCircle,
 } from "lucide-react";
 import API, { API_BASE_URL } from "../../api";
 import { hasFeature } from "../../config/roleConfig";
@@ -864,6 +865,42 @@ export default function ContentManagement({ type = "long" }) {
     }
   };
 
+  const handleDeleteComment = async (commentId) => {
+    if (!selectedVideo?._id || !commentId) return;
+    if (!window.confirm("Are you sure you want to delete this comment?")) return;
+
+    try {
+      await API.delete(
+        `/adminvideo/${selectedVideo._id}/comment/${commentId}`,
+      );
+      setSelectedVideo((current) => ({
+        ...current,
+        comments: (current.comments || []).filter(
+          (comment) => comment._id !== commentId,
+        ),
+      }));
+      setVideos((current) =>
+        current.map((video) =>
+          video._id === selectedVideo._id
+            ? {
+                ...video,
+                comments: (video.comments || []).filter(
+                  (comment) => comment._id !== commentId,
+                ),
+              }
+            : video,
+        ),
+      );
+      toast.success("Comment deleted successfully");
+    } catch (err) {
+      console.error("Failed to delete comment:", err);
+      toast.error(
+        err.response?.data?.message ||
+          "Failed to delete comment. Please try again.",
+      );
+    }
+  };
+
   const filteredVideos = videos
     .filter((v) => {
       const q = search.toLowerCase();
@@ -894,6 +931,42 @@ export default function ContentManagement({ type = "long" }) {
         (new Date(b.createdAt).getTime() || 0) -
         (new Date(a.createdAt).getTime() || 0),
     );
+
+  const summaryStats = [
+    {
+      label: isShorts ? "Total shorts" : "Total videos",
+      value: videos.length,
+      icon: Play,
+      color: "text-blue-600 bg-blue-50",
+    },
+    {
+      label: "Views",
+      value: videos.reduce(
+        (total, video) => total + (Number(video.views) || 0),
+        0,
+      ),
+      icon: Eye,
+      color: "text-indigo-600 bg-indigo-50",
+    },
+    {
+      label: "Likes",
+      value: videos.reduce(
+        (total, video) => total + (Number(video.likesCount) || 0),
+        0,
+      ),
+      icon: Heart,
+      color: "text-rose-600 bg-rose-50",
+    },
+    {
+      label: "Comments",
+      value: videos.reduce(
+        (total, video) => total + (video.comments?.length || 0),
+        0,
+      ),
+      icon: MessageCircle,
+      color: "text-emerald-600 bg-emerald-50",
+    },
+  ];
 
   const columns = [
     {
@@ -999,6 +1072,34 @@ export default function ContentManagement({ type = "long" }) {
       ),
     },
     {
+      name: "Likes",
+      selector: (row) => row.likesCount || 0,
+      sortable: true,
+      width: "90px",
+      cell: (row) => (
+        <div className="flex items-center gap-1.5">
+          <Heart size={13} className="text-rose-400" />
+          <span className="font-medium text-[13px] text-slate-700">
+            {row.likesCount || 0}
+          </span>
+        </div>
+      ),
+    },
+    {
+      name: "Comments",
+      selector: (row) => row.comments?.length || 0,
+      sortable: true,
+      width: "110px",
+      cell: (row) => (
+        <div className="flex items-center gap-1.5">
+          <MessageCircle size={13} className="text-emerald-500" />
+          <span className="font-medium text-[13px] text-slate-700">
+            {row.comments?.length || 0}
+          </span>
+        </div>
+      ),
+    },
+    {
       name: "Date",
       selector: (row) => row.createdAt,
       sortable: true,
@@ -1009,7 +1110,7 @@ export default function ContentManagement({ type = "long" }) {
     },
     {
       name: "Actions",
-      width: "130px",
+      width: "180px",
       cell: (row) => (
         <div className="flex items-center gap-1">
           <button
@@ -1018,10 +1119,11 @@ export default function ContentManagement({ type = "long" }) {
               setSelectedVideo(row);
               setView("player");
             }}
-            className="p-2 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition"
-            title="Play"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition text-xs font-semibold"
+            title="View video details"
           >
-            <Play size={15} />
+            <Eye size={15} />
+            View
           </button>
           {hasFeature("canUploadVideo") && (
             <button
@@ -1066,6 +1168,12 @@ export default function ContentManagement({ type = "long" }) {
       : `${MEDIA_BASE}/${selectedVideo.videoUrl}`;
     const uploader = selectedVideo.uploadedBy;
     const channel = selectedVideo.channel;
+    const comments = Array.isArray(selectedVideo.comments)
+      ? selectedVideo.comments
+      : [];
+    const likedBy = Array.isArray(selectedVideo.likedBy)
+      ? selectedVideo.likedBy
+      : [];
 
     return (
       <div className="space-y-5 animate-in fade-in duration-300">
@@ -1089,7 +1197,7 @@ export default function ContentManagement({ type = "long" }) {
             />
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-6">
             <h2 className="text-xl md:text-2xl font-bold text-slate-800">{selectedVideo.title}</h2>
             <p className="text-slate-500 mt-2 text-[14px]">
               {selectedVideo.description || "No description provided"}
@@ -1119,17 +1227,60 @@ export default function ContentManagement({ type = "long" }) {
                   <div className="sm:ml-auto flex items-center gap-2 px-3.5 py-2 bg-amber-50 border border-amber-100 rounded-xl">
                     <Tv size={15} className="text-amber-500" />
                     <div>
-                      <p className="text-[10px] text-amber-600/70 font-medium">Channel</p>
+                      <p className="text-[10px] text-amber-600/70 font-medium">
+                        Channel
+                      </p>
                       <p className="font-medium text-amber-700 text-[13px]">
                         {channel.name || channel.handle || "—"}
                       </p>
+                      {channel.handle && (
+                        <p className="text-[11px] text-amber-600/70">
+                          @{channel.handle}
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-sm">
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                {
+                  label: "Views",
+                  value: selectedVideo.views || 0,
+                  icon: <Eye size={18} />,
+                  color: "text-blue-600 bg-blue-50",
+                },
+                {
+                  label: "Likes",
+                  value: selectedVideo.likesCount || 0,
+                  icon: <Heart size={18} />,
+                  color: "text-rose-600 bg-rose-50",
+                },
+                {
+                  label: "Comments",
+                  value: comments.length,
+                  icon: <MessageCircle size={18} />,
+                  color: "text-emerald-600 bg-emerald-50",
+                },
+              ].map(({ label, value, icon, color }) => (
+                <div
+                  key={label}
+                  className="flex items-center gap-3 p-4 border border-slate-100 rounded-xl"
+                >
+                  <div className={`p-2.5 rounded-xl ${color}`}>
+                    {icon}
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-400">{label}</p>
+                    <p className="font-bold text-slate-800 text-lg">{value}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 text-sm">
               {[
                 { label: "Category", value: selectedVideo.category?.name || "—" },
                 { label: "Type", value: isShorts ? "Short" : "Long" },
@@ -1137,14 +1288,137 @@ export default function ContentManagement({ type = "long" }) {
                   label: "Duration",
                   value: selectedVideo.duration ? formatDuration(selectedVideo.duration) : "—",
                 },
-                { label: "Views", value: selectedVideo.views || 0 },
                 { label: "Uploaded", value: formatDateTime(selectedVideo.createdAt) },
+                { label: "Status", value: selectedVideo.status || "active" },
+                {
+                  label: "Processing",
+                  value: selectedVideo.processingStatus || "ready",
+                },
+                {
+                  label: "Monetized",
+                  value: selectedVideo.isMonetized === false ? "No" : "Yes",
+                },
+                {
+                  label: "Video ID",
+                  value: selectedVideo._id || "—",
+                },
+                {
+                  label: "Uploader ID",
+                  value: uploader?._id || "—",
+                },
+                {
+                  label: "Channel ID",
+                  value: channel?._id || "—",
+                },
               ].map((item) => (
                 <div key={item.label}>
                   <div className="text-[11px] text-slate-400 font-medium mb-0.5">{item.label}</div>
                   <div className="font-medium text-slate-800 text-[13px]">{item.value}</div>
                 </div>
               ))}
+            </div>
+
+            {selectedVideo.hashtags?.length > 0 && (
+              <div className="mt-5">
+                <p className="text-[11px] text-slate-400 font-medium mb-2">
+                  Hashtags
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedVideo.hashtags.map((hashtag) => (
+                    <span
+                      key={hashtag}
+                      className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 text-xs"
+                    >
+                      #{hashtag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-6 border-t border-slate-100 pt-5">
+              <h3 className="font-semibold text-slate-800">
+                Liked By ({selectedVideo.likesCount || likedBy.length})
+              </h3>
+              {likedBy.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-400">
+                  No liked-user details available.
+                </p>
+              ) : (
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {likedBy.map((user) => (
+                    <div
+                      key={user._id}
+                      className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-xl"
+                    >
+                      <div className="w-9 h-9 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
+                        {user.name?.charAt(0)?.toUpperCase() || "U"}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium text-slate-700 text-[13px] truncate">
+                          {user.name || "Unknown User"}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          {user.email || "No email"}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 border-t border-slate-100 pt-5">
+              <h3 className="font-semibold text-slate-800">
+                Comments ({comments.length})
+              </h3>
+              {comments.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-400">
+                  No comments on this video.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-3 max-h-72 overflow-y-auto pr-1">
+                  {comments.map((comment, index) => (
+                    <div
+                      key={`${comment.createdAt || "comment"}-${index}`}
+                      className="p-3 bg-slate-50 border border-slate-100 rounded-xl"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="font-medium text-slate-700 text-[13px]">
+                          {comment.commentedBy?.name ||
+                            comment.userName ||
+                            "Anonymous"}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {formatDateTime(comment.createdAt)}
+                        </p>
+                      </div>
+                      {(comment.commentedBy?.email || comment.user) && (
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {comment.commentedBy?.email ||
+                            `User ID: ${comment.user}`}
+                        </p>
+                      )}
+                      <p className="mt-1.5 text-[13px] text-slate-600">
+                        {comment.text}
+                      </p>
+                      {comment._id &&
+                        hasFeature("canModerateContent") && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDeleteComment(comment._id)
+                            }
+                            className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 size={13} />
+                            Delete comment
+                          </button>
+                        )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -1309,15 +1583,15 @@ export default function ContentManagement({ type = "long" }) {
         title={isShorts ? "Shorts Management" : "Video Management"}
         subtitle={`${videos.length} ${isShorts ? "shorts" : "videos"} total`}
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative">
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative w-full sm:w-auto">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
               placeholder="Search by title, user, email, channel..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl w-64 sm:w-72 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all"
+              className="w-full sm:w-72 pl-9 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all"
             />
             {search && (
               <button
@@ -1333,22 +1607,13 @@ export default function ContentManagement({ type = "long" }) {
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
             aria-label="Filter videos by upload date"
-            className="py-2.5 px-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all"
+            className="w-full sm:w-auto py-2.5 px-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all"
           >
             <option value="all">All uploads</option>
             <option value="today">Today</option>
             <option value="week">Last 7 days</option>
             <option value="month">Last 30 days</option>
           </select>
-          {hasFeature("canUploadVideo") && (
-            <button
-              onClick={() => setView("upload")}
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm whitespace-nowrap"
-            >
-              <Plus size={16} />
-              {isShorts ? "Upload Short" : "Upload Video"}
-            </button>
-          )}
         </div>
       </PageHeader>
 
@@ -1358,7 +1623,191 @@ export default function ContentManagement({ type = "long" }) {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {summaryStats.map(({ label, value, icon: Icon, color }) => (
+          <div
+            key={label}
+            className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"
+          >
+            <div className="flex items-center gap-3">
+              <div className={`rounded-xl p-2.5 ${color}`}>
+                <Icon size={18} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-slate-400">{label}</p>
+                <p className="text-xl font-bold text-slate-800">{value}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          <div className="rounded-2xl border border-slate-100 bg-white py-14 text-center text-slate-400">
+            <Loader2
+              size={24}
+              className="mx-auto animate-spin text-blue-500"
+            />
+            <p className="mt-2 text-sm">Loading videos...</p>
+          </div>
+        ) : filteredVideos.length === 0 ? (
+          <div className="rounded-2xl border border-slate-100 bg-white py-14 text-center text-slate-400">
+            <p>No videos found</p>
+            <p className="mt-1 text-[12px]">
+              {search || dateFilter !== "all"
+                ? "Try a different search or date filter"
+                : "Start by uploading a new video"}
+            </p>
+          </div>
+        ) : (
+          filteredVideos.map((row) => {
+            const thumbSrc = row.thumbnail
+              ? row.thumbnail.startsWith("http")
+                ? row.thumbnail
+                : `${MEDIA_BASE}/${row.thumbnail}`
+              : null;
+            const videoSrc = row.videoUrl?.startsWith("http")
+              ? row.videoUrl
+              : `${MEDIA_BASE}/${row.videoUrl}`;
+
+            return (
+              <article
+                key={row._id}
+                className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"
+              >
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedVideo(row);
+                      setView("player");
+                    }}
+                    className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-100"
+                  >
+                    {thumbSrc ? (
+                      <img
+                        src={thumbSrc}
+                        alt={row.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <video
+                        src={videoSrc}
+                        muted
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90">
+                        <Play size={14} className="text-slate-800" />
+                      </span>
+                    </span>
+                  </button>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-800">
+                      {row.title}
+                    </p>
+                    <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-400">
+                      <Clock size={11} />
+                      {formatDuration(row.duration)}
+                      <span>·</span>
+                      {row.category?.name || "—"}
+                    </p>
+                    <p className="mt-2 truncate text-[12px] text-slate-500">
+                      {row.uploadedBy?.name || "Unknown user"}
+                    </p>
+                    {row.channel && (
+                      <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-600">
+                        <Tv size={11} />
+                        {row.channel.name || row.channel.handle}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 divide-x divide-slate-100 rounded-xl border border-slate-100 bg-slate-50">
+                  {[
+                    { label: "Views", value: row.views || 0, icon: Eye },
+                    {
+                      label: "Likes",
+                      value: row.likesCount || 0,
+                      icon: Heart,
+                    },
+                    {
+                      label: "Comments",
+                      value: row.comments?.length || 0,
+                      icon: MessageCircle,
+                    },
+                  ].map(({ label, value, icon: Icon }) => (
+                    <div
+                      key={label}
+                      className="flex items-center justify-center gap-1.5 px-2 py-2.5"
+                    >
+                      <Icon size={13} className="text-slate-400" />
+                      <span className="text-[11px] text-slate-500">{label}</span>
+                      <span className="text-xs font-semibold text-slate-700">
+                        {value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <p className="text-[11px] text-slate-400">
+                    {formatDateTime(row.createdAt)}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedVideo(row);
+                        setView("player");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600"
+                    >
+                      <Eye size={14} />
+                      View
+                    </button>
+                    {hasFeature("canUploadVideo") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedVideo(row);
+                          setFormData({
+                            title: row.title,
+                            description: row.description || "",
+                            type: pageType,
+                            duration: row.duration || "",
+                          });
+                          setView("update");
+                        }}
+                        className="rounded-lg bg-cyan-50 p-2 text-cyan-600"
+                        title="Edit"
+                      >
+                        <Edit size={14} />
+                      </button>
+                    )}
+                    {hasFeature("canModerateContent") && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(row._id)}
+                        className="rounded-lg bg-red-50 p-2 text-red-500"
+                        title="Delete"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+
+      <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-100 bg-white shadow-sm">
         <DataTable
           columns={columns}
           data={filteredVideos}
@@ -1373,6 +1822,7 @@ export default function ContentManagement({ type = "long" }) {
           paginationPerPage={PAGINATION_PER_PAGE}
           paginationRowsPerPageOptions={PAGINATION_OPTIONS}
           customStyles={contentTableStyles}
+          responsive
           highlightOnHover
           pointerOnHover={false}
           noDataComponent={

@@ -75,7 +75,7 @@ export default function Header({ sidebarOpen, toggleSidebar }) {
   <button
     type="button"
     onClick={toggleSidebar}
-    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-bp-text-secondary transition-colors hover:bg-bp-hover md:hidden"
+    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-bp-text-secondary transition-colors hover:bg-bp-hover sm:hidden"
     aria-label={sidebarOpen ? "Close navigation menu" : "Open navigation menu"}
     aria-expanded={sidebarOpen}
     aria-controls="mobile-navigation"

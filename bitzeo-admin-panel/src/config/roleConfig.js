@@ -3,7 +3,6 @@ import {
   Shapes,
   UserPlus,
   UsersRound,
-  UserX,
   MonitorPlay,
   Zap,
   LifeBuoy,
@@ -15,6 +14,8 @@ import {
   DollarSign,
   Headphones,
   Eye,
+  Megaphone,
+  Wallet,
 } from "lucide-react";
 
 /**
@@ -25,18 +26,19 @@ import {
 // ─── NAV ITEMS ────────────────────────────────────────────────
 const ALL_NAV_ITEMS = [
   { to: "/", icon: LayoutGrid, label: "Dashboard", roles: ["admin", "finance", "read-only"] },
-  { to: "/category", icon: Shapes, label: "Category", roles: ["admin"] },
-  { to: "/create-employee", icon: UserPlus, label: "Add Employee", roles: ["admin"] },
-  { to: "/alluser", icon: UsersRound, label: "Users", roles: ["admin", "finance", "support", "read-only"] },
-  { to: "/deleted-users", icon: UserX, label: "Deleted Users", roles: ["admin"] },
-  { to: "/video", icon: MonitorPlay, label: "Video", roles: ["admin", "support", "read-only"] },
-  { to: "/shorts", icon: Zap, label: "Shorts", roles: ["admin", "support", "read-only"] },
-  { to: "/support-dashboard", icon: LifeBuoy, label: "Support Management", roles: ["finance", "read-only"] },
+  { to: "/create-employee", icon: UserPlus, label: "Employee Onboarding", roles: ["admin"] },
+  { to: "/category", icon: Shapes, label: "Content Categories", roles: ["admin"] },
+  { to: "/alluser", icon: UsersRound, label: "User Management", roles: ["admin", "finance", "support", "read-only"] },
+  { to: "/video", icon: MonitorPlay, label: "Video Content", roles: ["admin", "support", "read-only"] },
+  { to: "/shorts", icon: Zap, label: "Short-form Content", roles: ["admin", "support", "read-only"] },
+  { to: "/ads", icon: Megaphone, label: "Ad Management", roles: ["admin", "finance", "read-only"] },
+  { to: "/payments", icon: Wallet, label: "Payment Transactions", roles: ["admin", "finance", "read-only"] },
+  { to: "/support-dashboard", icon: LifeBuoy, label: "Support Operations", roles: ["finance", "read-only"] },
   // Admin sees Support Management as 4 flat sidebar pages (Overview first)
   { to: "/support-dashboard", icon: LifeBuoy, label: "Support Dashboard", roles: ["admin"] },
-  { to: "/copyright/cases", icon: Copyright, label: "Copyright Issues", roles: ["admin"] },
-  { to: "/support/contact", icon: MessagesSquare, label: "General Queries", roles: ["admin"] },
-  { to: "/support/deletion", icon: Trash2, label: "Deletions Requests", roles: ["admin"] },
+  { to: "/copyright/cases", icon: Copyright, label: "Copyright Cases", roles: ["admin"] },
+  { to: "/support/contact", icon: MessagesSquare, label: "Support Queries", roles: ["admin"] },
+  { to: "/support/deletion", icon: Trash2, label: "Deletion Requests", roles: ["admin"] },
 ];
 
 // ─── SUPPORT-ROLE NAV OVERRIDES ───────────────────────────────
@@ -45,13 +47,13 @@ const ALL_NAV_ITEMS = [
 // of tabs inside the Support Dashboard.
 const SUPPORT_NAV = [
   { to: "/support-dashboard", icon: LifeBuoy, label: "Support Dashboard" },
-  { to: "/my-tickets", icon: Inbox, label: "My Tickets" },
-  { to: "/alluser", icon: UsersRound, label: "Users" },
-  { to: "/video", icon: MonitorPlay, label: "Videos" },
-  { to: "/shorts", icon: Zap, label: "Shorts" },
-  { to: "/copyright/cases", icon: Copyright, label: "Copyright Issues" },
-  { to: "/support/contact", icon: MessagesSquare, label: "General Queries" },
-  { to: "/support/deletion", icon: Trash2, label: "Deletions Requests" },
+  { to: "/my-tickets", icon: Inbox, label: "Assigned Tickets" },
+  { to: "/alluser", icon: UsersRound, label: "User Management" },
+  { to: "/video", icon: MonitorPlay, label: "Video Content" },
+  { to: "/shorts", icon: Zap, label: "Short-form Content" },
+  { to: "/copyright/cases", icon: Copyright, label: "Copyright Cases" },
+  { to: "/support/contact", icon: MessagesSquare, label: "Support Queries" },
+  { to: "/support/deletion", icon: Trash2, label: "Deletion Requests" },
 ];
 
 // ─── ROUTE OVERRIDES ──────────────────────────────────────────
@@ -59,10 +61,14 @@ const SUPPORT_NAV = [
 // does NOT share a prefix with any ALL_NAV_ITEMS entry.
 // Checked before the nav-items prefix fallback in canAccessRoute.
 const ROUTE_OVERRIDES = [
+  // Deleted Users has no sidebar item, but remains directly accessible to admins.
+  { prefix: "/deleted-users", roles: ["admin"] },
   // User sub-routes: sidebar nav path is /alluser, but detail/edit use /users/
   { prefix: "/users/", roles: ["admin", "finance", "support", "read-only"] },
   // Uploads: has no sidebar nav item but is a valid content viewing route
   { prefix: "/uploads", roles: ["admin", "finance", "support", "read-only"] },
+  { prefix: "/ads", roles: ["admin", "finance", "read-only"] },
+  { prefix: "/payments", roles: ["admin", "finance", "read-only"] },
   // Copyright + support tabs live inside Support Management (/support-dashboard)
   { prefix: "/copyright", roles: ["admin", "finance", "support", "read-only"] },
   { prefix: "/support/contact", roles: ["admin", "support"] },

@@ -627,7 +627,7 @@ exports.getAllVideos = async (req, res) => {
     }
 
     const updatedVideos = await cacheVideoCatalog(
-      "admin-video-list",
+      "admin-video-list-with-interactions",
       { videoType: req.query.videoType || "all" },
       VIDEO_CATALOG_CACHE_TTL_SECONDS,
       async () => {
@@ -637,18 +637,41 @@ exports.getAllVideos = async (req, res) => {
             videos.map((video) => video[field]?.toString()).filter(Boolean),
           ),
         ];
-        const [uploaders, channels, categories] = await Promise.all([
-          User.find({ _id: { $in: getIds("uploadedBy") } })
-            .select("name email")
-            .lean(),
-          Channel.find({ _id: { $in: getIds("channel") } })
-            .select("name handle")
-            .lean(),
-          categoryModel
-            .find({ _id: { $in: getIds("category") } })
-            .select("name")
-            .lean(),
-        ]);
+        const videoIds = videos.map((video) => video._id);
+        const videoIdSet = new Set(videoIds.map(String));
+        const commentUserIds = [
+          ...new Set(
+            videos.flatMap((video) =>
+              (video.comments || [])
+                .map((comment) => comment.user?.toString())
+                .filter(Boolean),
+            ),
+          ),
+        ];
+
+        const [uploaders, channels, categories, interactionUsers] =
+          await Promise.all([
+            User.find({ _id: { $in: getIds("uploadedBy") } })
+              .select("name email")
+              .lean(),
+            Channel.find({ _id: { $in: getIds("channel") } })
+              .select("name handle")
+              .lean(),
+            categoryModel
+              .find({ _id: { $in: getIds("category") } })
+              .select("name")
+              .lean(),
+            videoIds.length
+              ? User.find({
+                  $or: [
+                    { likedVideos: { $in: videoIds } },
+                    { _id: { $in: commentUserIds } },
+                  ],
+                })
+                  .select("name email avatar likedVideos")
+                  .lean()
+              : Promise.resolve([]),
+          ]);
         const uploadersById = new Map(
           uploaders.map((uploader) => [String(uploader._id), uploader]),
         );
@@ -658,6 +681,28 @@ exports.getAllVideos = async (req, res) => {
         const categoriesById = new Map(
           categories.map((category) => [String(category._id), category]),
         );
+        const toUserSummary = (user) => ({
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          avatar: user.avatar,
+        });
+        const interactionUsersById = new Map(
+          interactionUsers.map((user) => [
+            String(user._id),
+            toUserSummary(user),
+          ]),
+        );
+        const likedByVideoId = new Map();
+        interactionUsers.forEach((user) => {
+          (user.likedVideos || []).forEach((videoId) => {
+            const key = String(videoId);
+            if (!videoIdSet.has(key)) return;
+            const likedBy = likedByVideoId.get(key) || [];
+            likedBy.push(toUserSummary(user));
+            likedByVideoId.set(key, likedBy);
+          });
+        });
         const baseUrl = `${req.protocol}://${req.get("host")}`;
 
         return videos.map((video) => ({
@@ -668,6 +713,12 @@ exports.getAllVideos = async (req, res) => {
           videoUrl: video.videoUrl?.startsWith("http")
             ? video.videoUrl
             : `${baseUrl}/${video.videoUrl}`,
+          likedBy: likedByVideoId.get(String(video._id)) || [],
+          comments: (video.comments || []).map((comment) => ({
+            ...comment,
+            commentedBy:
+              interactionUsersById.get(String(comment.user)) || null,
+          })),
         }));
       },
     );
@@ -886,6 +937,47 @@ exports.deleteVideo = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Video deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.deleteCommentAsAdmin = async (req, res) => {
+  try {
+    const { videoId, commentId } = req.params;
+    const video = await Video.findById(videoId);
+
+    if (!video) {
+      return res.status(404).json({
+        success: false,
+        message: "Video not found",
+      });
+    }
+
+    const commentIndex = (video.comments || []).findIndex(
+      (comment) => comment._id?.toString() === commentId,
+    );
+    if (commentIndex === -1) {
+      return res.status(404).json({
+        success: false,
+        message: "Comment not found",
+      });
+    }
+
+    video.comments.splice(commentIndex, 1);
+    await video.save();
+    await Promise.all([
+      invalidateCache(`video-comments:${videoId}`),
+      invalidateVideoCatalogCache(),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      message: "Comment deleted successfully",
     });
   } catch (error) {
     res.status(500).json({

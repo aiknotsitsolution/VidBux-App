@@ -36,7 +36,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchContactRequests, fetchCopyrightStats } from "../../api";
 import useDashboardData from "../../hooks/useDashboardData";
-import welcomeImg from "../../assets/make-social-media.png";
 
 const getAdminDisplayName = () => {
   try {
@@ -191,7 +190,7 @@ function WelcomeBanner({ name, stats, updated, refreshing, onRefresh }) {
         <div className="pointer-events-none absolute -bottom-24 right-1/4 h-52 w-52 rounded-full bg-white/10 blur-3xl" />
       </div>
 
-      <div className="relative flex flex-1 flex-col p-4 sm:p-5 lg:pr-[248px] xl:pr-5 2xl:pr-[296px]">
+      <div className="relative flex flex-1 flex-col p-4 sm:p-5 lg:pr-[248px] xl:pr-5 2xl:pr-[340px]">
         <div className="pt-2 sm:pt-3">
           <h1 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">
             Welcome {name}
@@ -243,13 +242,15 @@ function WelcomeBanner({ name, stats, updated, refreshing, onRefresh }) {
         </div>
       </div>
 
-      {/* Illustration — intentionally overflows the card's top edge (MaterialM style) */}
-      <img
-        src={welcomeImg}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute hidden w-auto shrink-0 select-none lg:-top-10 lg:right-3 lg:block lg:h-40 2xl:right-4 2xl:h-44"
-      />
+      {/* Mobile: full-width visual block. Desktop: overflows the card's top edge. */}
+      <div className="pointer-events-none relative mx-auto mt-4 block aspect-square w-full max-w-[320px] overflow-hidden rounded-2xl bg-[#f43b61] lg:absolute lg:top-2 lg:right-3 lg:mx-0 lg:mt-0 lg:h-[124px] lg:w-[220px] lg:max-w-none lg:border lg:border-white/25 lg:shadow-[0_18px_45px_-20px_rgba(0,0,0,0.55)] 2xl:right-4 2xl:h-[169px] 2xl:w-[300px]">
+        <img
+          src="/4.gif"
+          alt=""
+          aria-hidden="true"
+          className="welcome-gif h-full w-full select-none object-contain"
+        />
+      </div>
     </section>
   );
 }

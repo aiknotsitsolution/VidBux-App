@@ -1048,6 +1048,14 @@ html[data-theme="light"] .ring-blue-100 {
   box-shadow: 0 18px 34px -18px rgba(255, 82, 105, 0.32);
 }
 
+@media (min-width: 1024px) {
+  .welcome-gif {
+    object-fit: cover !important;
+    object-position: 50% 42% !important;
+    transform: scale(0.92);
+  }
+}
+
 .dashboard-page > * {
   animation: dashboard-enter 560ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
